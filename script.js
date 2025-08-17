@@ -61,7 +61,7 @@
   /** @type {HTMLButtonElement} */
   const submitBtn = document.getElementById('submitBtn');
   /** @type {HTMLButtonElement} */
-  const forfeitBtn = /** @type {any} */ (document.getElementById('forfeitBtn'));
+  const restartBtn = /** @type {any} */ (document.getElementById('restartBtn'));
   /** @type {SVGSVGElement} */
   const timerSvg = /** @type {any} */ (document.getElementById('timer'));
   /** @type {SVGTextElement|null} */
@@ -222,7 +222,7 @@
   }
 
   function updateLevelText() {
-    if (timerLabelEl) timerLabelEl.textContent = 'Level';
+    if (timerLabelEl) timerLabelEl.textContent = 'Speed';
     if (timerLevelEl) timerLevelEl.textContent = String(level);
   }
 
@@ -459,11 +459,14 @@
     if (isValid === true) {
       wordEl.classList.add('word-valid');
       wordEl.classList.remove('word-invalid');
+      wordSumEl.classList.add('valid');
     } else if (isValid === false) {
       wordEl.classList.add('word-invalid');
       wordEl.classList.remove('word-valid');
+      wordSumEl.classList.remove('valid');
     } else {
       wordEl.classList.remove('word-valid', 'word-invalid');
+      wordSumEl.classList.remove('valid');
     }
   }
 
@@ -485,6 +488,14 @@
     // scoring: 0,0,1,2,3,... summed to word length
     Sound.submit();
     addScore(getWordScore(word.length));
+    // Fade out side labels after first successful word
+    if (!hasSubmittedFirstWord) {
+      hasSubmittedFirstWord = true;
+      const leftLabel = document.querySelector('.side-label.left');
+      const rightLabel = document.querySelector('.side-label.right');
+      if (leftLabel) leftLabel.classList.add('fade-out');
+      if (rightLabel) rightLabel.classList.add('fade-out');
+    }
     // increase level; speed up rotating slice
     level += 1;
     updateLevelText();
@@ -579,17 +590,13 @@
 
   function increaseHeatLevels() { /* unused after refactor */ }
 
-  // --- Score: 0,0,1,1,2,3,... cumulative ---
+  // --- Score: 0,0,1,1,2,3,4,... cumulative ---
   function getWordScore(wordLength) {
-    // Sum of perLetterValue for 1..L where perLetterValue(k) = floor((k-1)/2)
-    if (wordLength <= 1) return 0;
-    const pairs = Math.floor(wordLength / 2);
-    const remainder = wordLength % 2; // 1 if odd length
-    // Sum of 0,0,1,1,2,2,... up to pairs*2 is pairs*(pairs-1)
-    let sum = pairs * (pairs - 1);
-    // If odd, add the value for the last single: which equals pairs
-    if (remainder === 1) sum += pairs;
-    return sum;
+    if (wordLength <= 2) return 0;          // 0,0
+    if (wordLength === 3) return 1;         // 0,0,1
+    if (wordLength === 4) return 2;         // 0,0,1,1
+    // For L >= 5: 0,0,1,1, then (2,3,4,...) so sum = 1 + (L-3)(L-2)/2
+    return 1 + ((wordLength - 3) * (wordLength - 2)) / 2;
   }
 
   let score = 0;
@@ -597,6 +604,7 @@
   const slotsEl = document.getElementById('wordSlots');
   const wordSumEl = document.getElementById('wordSum');
   let lastRenderedSlotsLen = 0;
+  let hasSubmittedFirstWord = false;
   
   function setScore(v) {
     score = v;
@@ -608,8 +616,10 @@
   }
   
   function perLetterValue(index1Based) {
-    // 1->0, 2->0, 3->1, 4->1, 5->2, 6->3, ... => floor((index-1)/2)
-    return Math.floor((index1Based - 1) / 2);
+    // 1->0, 2->0, 3->1, 4->1, 5->2, 6->3, 7->4, ...
+    if (index1Based <= 2) return 0;
+    if (index1Based <= 4) return 1;
+    return index1Based - 3;
   }
 
   function updateWordScore() {
@@ -740,9 +750,12 @@
     const go = document.getElementById('game-over');
     const fs = document.getElementById('finalScore');
     const fl = document.getElementById('finalLevel');
+    const scoreElLive = document.getElementById('score');
     if (fs) fs.textContent = String(score);
     if (fl) fl.textContent = String(level);
     if (go) go.classList.remove('hidden');
+    // Hide the live score under the overlay; overlay shows final score in blue
+    if (scoreElLive) scoreElLive.classList.add('hidden');
     // Clear current word and slots visuals
     wordEl.textContent = '';
     selectionStack.length = 0;
@@ -777,11 +790,16 @@
     submitWord();
   });
 
-  if (forfeitBtn) {
-    forfeitBtn.addEventListener('click', () => {
-      // Always trigger game over when forfeiting
-      if (!isStarted) isStarted = true; // ensure state so we can drive end
-      forfeitGame();
+  if (restartBtn) {
+    restartBtn.addEventListener('click', () => {
+      if (isStarted) {
+        // Force end current game first
+        clearInterval(timerInterval);
+        isStarted = false;
+        isEnding = false;
+      }
+      // Start new game immediately
+      startGame();
     });
   }
 
@@ -796,12 +814,18 @@
   function showGameUI(show) {
     if (show) {
       gridEl.classList.remove('hidden');
+      gridEl.classList.remove('prestart');
       controlsEl.classList.remove('hidden');
       startOverlay.classList.add('hidden');
+      const scoreElLocal = document.getElementById('score');
+      if (scoreElLocal) scoreElLocal.classList.remove('hidden');
     } else {
-      gridEl.classList.add('hidden');
-      controlsEl.classList.add('hidden');
+      gridEl.classList.remove('hidden');
+      gridEl.classList.add('prestart');
+      controlsEl.classList.remove('hidden'); // show controls on start screen
       startOverlay.classList.remove('hidden');
+      const scoreElLocal = document.getElementById('score');
+      if (scoreElLocal) scoreElLocal.classList.add('hidden');
     }
   }
 
@@ -853,6 +877,22 @@
     level = 1;
     updateLevelText();
     setScore(0); // reset total score on restart
+    hasSubmittedFirstWord = false; // reset fade state
+    // Reset side labels visibility immediately (no transition)
+    const leftLabel = document.querySelector('.side-label.left');
+    const rightLabel = document.querySelector('.side-label.right');
+    if (leftLabel) {
+      leftLabel.style.transition = 'none';
+      leftLabel.classList.remove('fade-out');
+      leftLabel.offsetHeight; // force reflow
+      leftLabel.style.transition = 'opacity 10s ease-out';
+    }
+    if (rightLabel) {
+      rightLabel.style.transition = 'none';
+      rightLabel.classList.remove('fade-out');
+      rightLabel.offsetHeight; // force reflow
+      rightLabel.style.transition = 'opacity 10s ease-out';
+    }
     startTimer();
   }
 

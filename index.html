@@ -8,12 +8,20 @@
   </head>
   <body>
     <div id="app">
-      <button id="forfeitBtn" type="button" aria-label="Forfeit current game">Forfeit</button>
+      <button id="restartBtn" type="button" aria-label="Restart game">Restart</button>
       <div id="top-info">
         <div id="timer-container">
           <svg id="timer" viewBox="0 0 64 64" aria-label="Round timer"></svg>
         </div>
         <div id="score" aria-live="polite">0</div>
+        <div id="start-overlay" role="button" aria-label="Press Space to Start" tabindex="0">
+          <span>Space to Start</span>
+        </div>
+        <div id="game-over" class="hidden" aria-live="polite">
+          <div class="go-img"><span class="go-game">GAME</span><span class="go-over">OVER</span></div>
+          <div class="go-score"><span id="finalScore">0</span></div>
+          <div class="go-tip">Space to Replay</div>
+        </div>
       </div>
 
       <header id="top-bar">
@@ -25,16 +33,14 @@
       </header>
 
       <main>
-        <div id="start-overlay" role="button" aria-label="Press Space to Start" tabindex="0">
-          <span>Space to Start</span>
-        </div>
-        <div id="grid" class="grid" role="grid" aria-label="Letter tiles"></div>
-        <div id="game-over" class="hidden" aria-live="polite">
-          <div class="go-wrap">
-            <div class="go-img">GAME OVER</div>
-            <div class="go-score">Score: <span id="finalScore">0</span> • Level: <span id="finalLevel">1</span></div>
-            <div class="go-tip">Press Space</div>
+        <div id="grid-wrap">
+          <div class="side-label left">
+            <span class="line1">Use these</span>
+            <span class="line2">consonants</span>
+            <div class="arrow-right"></div>
           </div>
+          <div class="side-label right"><span class="line1">Any ANY</span><span class="line2">vowels!</span></div>
+          <div id="grid" class="grid" role="grid" aria-label="Letter tiles"></div>
         </div>
       </main>
 
@@ -43,10 +49,9 @@
         <button id="submitBtn" type="button">Submit</button>
       </footer>
       <div id="rules">
-        <ul>
-          <li>Spell words with these consonants</li>
-          <li>And ANY vowels</li>
-          <li>Longer words score more</li>
+        <ul class="rules-inline">
+          <li>Letters can be repeated</li>
+          <li>Speed increases after each word</li>
           <li>If a tile expires, you LOSE!</li>
         </ul>
       </div>
