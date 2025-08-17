@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Word Tiles Game</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <button id="forfeitBtn" type="button" aria-label="Forfeit current game">Forfeit</button>
+      <div id="top-info">
+        <div id="timer-container">
+          <svg id="timer" viewBox="0 0 64 64" aria-label="Round timer"></svg>
+        </div>
+        <div id="score" aria-live="polite">0</div>
+      </div>
+
+      <header id="top-bar">
+        <div id="wordRow">
+          <div id="word" aria-live="polite"></div>
+          <div id="wordSlots" aria-hidden="true"></div>
+          <div id="wordSum">0</div>
+        </div>
+      </header>
+
+      <main>
+        <div id="start-overlay" role="button" aria-label="Press Space to Start" tabindex="0">
+          <span>Space to Start</span>
+        </div>
+        <div id="grid" class="grid" role="grid" aria-label="Letter tiles"></div>
+        <div id="game-over" class="hidden" aria-live="polite">
+          <div class="go-wrap">
+            <div class="go-img">GAME OVER</div>
+            <div class="go-score">Score: <span id="finalScore">0</span> • Level: <span id="finalLevel">1</span></div>
+            <div class="go-tip">Press Space</div>
+          </div>
+        </div>
+      </main>
+
+      <footer id="controls">
+        <button id="clearBtn" type="button">Clear</button>
+        <button id="submitBtn" type="button">Submit</button>
+      </footer>
+      <div id="rules">
+        <ul>
+          <li>Spell words with these consonants</li>
+          <li>And ANY vowels</li>
+          <li>Longer words score more</li>
+          <li>If a tile expires, you LOSE!</li>
+        </ul>
+      </div>
+    </div>
+
+    <script src="./script.js"></script>
+  </body>
+  </html>
+
+
